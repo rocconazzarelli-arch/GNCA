@@ -1,0 +1,93 @@
+# GNCA: Growing Neural Cellular Automata
+
+A shape that grows from a single cell and heals itself when you cut it. Every pixel is a cell that runs
+the same tiny neural network and sees only its 3×3 neighbourhood. No cell knows the final image: the
+shape emerges from local rules learned with deep learning.
+
+| Growing from one cell | Cut in half, hole in the middle, head removed |
+|---|---|
+| ![Growth](docs/growth.gif) | ![Regeneration](docs/damage.gif) |
+
+The project is a PyTorch reimplementation of the idea in
+[Growing Neural Cellular Automata](https://distill.pub/2020/growing-ca/) (Mordvintsev et al., Distill 2020),
+plus an interactive macOS app that runs the trained models in plain JavaScript and explains them step by step.
+
+## How it works
+
+Each cell holds 16 numbers: RGB, alpha (is the cell alive?) and 12 hidden channels that cells use to communicate.
+One step of the automaton is:
+
+1. **Perceive.** Fixed identity and Sobel filters measure the cell's state and how it changes around it (48 values).
+2. **Decide.** A small MLP shared by all cells (48 → 128 → 16, **8,320 parameters**) computes the update.
+3. **Update at random.** Each cell updates with probability 0.5, so there is no global clock.
+4. **Live or die.** Cells with no living neighbour are reset to zero.
+
+Training unrolls 64–96 steps and backpropagates through all of them (BPTT), with per-parameter gradient
+normalisation to keep the recurrent gradients stable.
+
+| Mode | Starting states | What the model learns |
+|---|---|---|
+| `growing` | always the seed | to grow the shape, with no guarantee of what happens afterwards |
+| `persistent` | a pool of earlier states | to keep the shape stable |
+| `regenerating` | the pool, with circular holes cut into some samples | to rebuild missing parts |
+
+## Trained models
+
+The weights are in `runs/`. The loss is the mean squared error on RGBA at the last training iteration.
+
+| Model | Mode | Iterations | Final loss |
+|---|---|---|---|
+| Gecko | `growing` | 1,500 | 0.0026 |
+| Gecko | `regenerating` | 4,000 | 0.0006 |
+| Fish | `regenerating` | 3,000 | 0.0011 |
+
+The gecko's regenerating model took about 80 minutes on an Apple M3 (MPS). This is what it produced from the
+seed as training went on:
+
+![Training timelapse](docs/training.gif)
+
+## The app
+
+![The GNCA app](docs/app.png)
+
+A native macOS window (Swift + WebKit) around a dependency-free web page. The interface is in Italian. You can:
+
+- cut the organism, plant new seeds, or damage it at random, and watch it recover;
+- inspect a single cell and switch between colour, alpha, the 12 hidden channels and the activity map;
+- follow 9 short lessons, from "a cell is 16 numbers" to why regeneration needs the sample pool.
+
+The automaton in `app/web/nca.js` is written by hand. One deterministic step matches PyTorch to within 3·10⁻⁶.
+
+To try it without building anything, open `app/web/index.html` in a browser. To build the macOS app
+(requires the Xcode command line tools):
+
+```bash
+pip install -r requirements.txt
+bash app/build.sh          # creates app/dist/GNCA.app
+```
+
+## Training
+
+```bash
+python train.py --mode regenerating --iters 4000
+python train.py --mode regenerating --target targets/fish.png --iters 3000 --out runs/emoji/fish
+python visualize.py runs/regenerating      # growth.gif, damage.gif, training.gif, loss.png
+python export_app_models.py                # weights → app/web/models.js
+```
+
+Training uses MPS or CUDA when available, otherwise the CPU.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `nca.py` | The model: perception, update rule, alive mask |
+| `train.py` | The three training modes |
+| `visualize.py` | GIFs and loss curve of a trained model |
+| `make_targets.py` | Renders new 40×40 targets from macOS emoji |
+| `export_app_models.py`, `export_weights.py` | Export the weights for the app and the demo |
+| `app/` | The macOS app and its web page |
+| `demo/` | An earlier single-page demo, with the PyTorch test case |
+| `runs/` | Trained weights, losses and training snapshots |
+
+Code comments are in Italian. The target images are rendered from Apple Color Emoji, whose artwork belongs to Apple.

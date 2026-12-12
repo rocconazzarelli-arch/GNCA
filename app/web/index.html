@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GNCA</title>
+<style>
+/* Minimal: una coltura al centro, una barra di strumenti discreta in basso. Font di sistema (funziona offline). */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f4f1,#101111);--dish:light-dark(#fbfbf9,#161818);--ink:light-dark(#1b1d1c,#e9eae7);
+  --mute:light-dark(#8a8d89,#7b7f7c);--line:light-dark(#e4e4df,#262928);--bar:light-dark(rgba(255,255,253,.78),rgba(28,30,30,.72));
+  --hover:light-dark(#ececE7,#232626);--accent:light-dark(#2f7d4f,#6cc58e);--cut:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+  -webkit-font-smoothing:antialiased;overflow:hidden;user-select:none;-webkit-user-select:none;display:grid;grid-template-rows:auto 1fr;cursor:default}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 22px 0}
+.stats{justify-self:end}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand b{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.brand span{color:var(--mute)}
+.stats{color:var(--mute);font-size:12px;display:flex;gap:16px}
+.picker{display:flex;gap:2px;padding:3px;border-radius:12px;box-shadow:0 0 0 1px var(--line);align-self:center}
+.picker button{width:34px;height:30px;padding:0;justify-content:center;font-size:19px;border-radius:9px;filter:grayscale(.85);opacity:.55;transition:opacity .15s,filter .15s}
+.picker button:hover{opacity:.9;filter:none;background:var(--hover)}
+.picker button.on{opacity:1;filter:none;background:var(--hover)}
+.stats b{color:var(--ink);font-weight:500}
+
+main{display:grid;place-items:center;padding:8px 24px 96px;position:relative}
+.dish{position:relative;width:min(calc(100vw - 48px),calc(100vh - 150px));aspect-ratio:1;border-radius:18px;background:var(--dish);
+  box-shadow:0 0 0 1px var(--line),0 24px 60px -30px rgba(0,0,0,.25);overflow:hidden;touch-action:none;cursor:none}
+.dish canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#ring{position:absolute;border:1.5px solid var(--cut);border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);display:none}
+.dish.seed #ring{border-color:var(--accent);border-style:dashed}
+.hint{position:absolute;left:0;right:0;bottom:16px;text-align:center;color:var(--mute);font-size:12px;pointer-events:none;transition:opacity .6s}
+.legend{position:absolute;top:14px;left:16px;font-size:11px;color:var(--mute);display:flex;align-items:center;gap:8px;pointer-events:none}
+.legend i{display:inline-block;width:64px;height:6px;border-radius:3px;background:linear-gradient(90deg,#3c82e6,var(--dish),#e68c32)}
+
+.bar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px;border-radius:14px;
+  background:var(--bar);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 0 0 1px var(--line),0 10px 30px -12px rgba(0,0,0,.25);white-space:nowrap}
+.sep{width:1px;height:22px;background:var(--line);margin:0 6px}
+button{all:unset;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:9px;color:var(--ink);cursor:pointer;font-size:13px}
+button svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+button.icon{width:32px;padding:0;justify-content:center}
+button:hover{background:var(--hover)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.on{background:var(--ink);color:var(--bg)}
+.ctl{display:flex;align-items:center;gap:8px;padding:0 8px;color:var(--mute);font-size:12px}
+.ctl output{color:var(--ink);width:1.6em;text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;width:84px;height:16px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--ink);margin-top:-5px}
+input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.view{min-width:9.5em;justify-content:center;color:var(--ink)}
+
+.sheet{position:fixed;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  opacity:0;pointer-events:none;transition:opacity .25s}
+.sheet.open{opacity:1;pointer-events:auto}
+.card{width:min(560px,calc(100vw - 48px));background:var(--dish);border-radius:18px;padding:28px 30px;box-shadow:0 0 0 1px var(--line),0 30px 80px -30px rgba(0,0,0,.35)}
+.card h2{font-size:17px;font-weight:600;margin-bottom:4px}
+.card>p{color:var(--mute);margin-bottom:20px}
+.steps{display:grid;gap:14px;counter-reset:s}
+.steps div{display:grid;grid-template-columns:22px 1fr;gap:2px 10px}
+.steps div::before{counter-increment:s;content:counter(s);grid-row:span 2;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:11px;color:var(--mute)}
+.steps b{font-weight:600}.steps p{color:var(--mute)}
+.keys{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);color:var(--mute);font-size:12px;display:flex;flex-wrap:wrap;gap:6px 16px}
+kbd{font:11px ui-monospace,"SF Mono",monospace;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--ink)}
+/* ---- modalità Impara: pannello lezioni a destra ---- */
+:root{--panel:400px}
+#sel{position:absolute;width:calc(100%/72);height:calc(100%/72);outline:2px solid var(--accent);outline-offset:1px;border-radius:1px;pointer-events:none;display:none}
+.dish.inspect{cursor:crosshair}
+.learnbtn{height:28px;padding:0 12px;margin-left:12px;box-shadow:0 0 0 1px var(--line);font-weight:500}
+.learnbtn.on{background:var(--ink);color:var(--bg);box-shadow:none}
+#learn{position:fixed;top:0;right:0;bottom:0;width:var(--panel);background:var(--dish);box-shadow:-1px 0 0 var(--line);display:flex;flex-direction:column;
+  transform:translateX(100%);transition:transform .3s ease;z-index:5;user-select:text;-webkit-user-select:text}
+body.learning #learn{transform:none}
+body.learning header{padding-right:calc(var(--panel) + 22px)}
+body.learning main{padding-right:calc(var(--panel) + 24px)}
+body.learning .dish{width:min(calc(100vw - var(--panel) - 48px),calc(100vh - 150px))}
+body.learning .bar{left:calc((100vw - var(--panel)) / 2)}
+body.learning .ctl .lbl{display:none}
+body.learning .bar .tx{display:none}
+body.learning .bar #tCut,body.learning .bar #tSeed,body.learning .bar #tInsp{width:32px;padding:0;justify-content:center}
+body.learning .sep{margin:0 3px}
+body.learning input[type=range]{width:64px}
+body.learning .view{min-width:8em}
+@media(prefers-reduced-motion:reduce){#learn{transition:none}}
+@media(prefers-reduced-motion:reduce){.sheet,.hint{transition:none}}
+@media(max-width:860px){.ctl .lbl{display:none}input[type=range]{width:60px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><b>GNCA</b><span id="title">Geco</span><button class="learnbtn" id="learnBtn" title="Lezioni passo passo (L)">Impara</button></div>
+  <nav class="picker" id="picker" aria-label="Scegli la forma da far crescere"></nav>
+  <div class="stats mono"><span>step <b id="st">0</b></span><span>cellule <b id="al">0</b></span><span><b id="ms">–</b> ms</span></div>
+</header>
+
+<main>
+  <div class="dish" id="dish">
+    <canvas id="cv" width="72" height="72"></canvas>
+    <div class="legend" id="legend" hidden><span>−</span><i></i><span>+</span></div>
+    <div id="sel"></div>
+    <div id="ring"></div>
+    <div class="hint" id="hint">Trascina sulla forma per tagliarla</div>
+  </div>
+</main>
+
+<nav class="bar" aria-label="Strumenti">
+  <button class="icon" id="play" title="Pausa (spazio)" aria-label="Pausa">
+    <svg id="icPause" viewBox="0 0 16 16"><path d="M5.5 3.5v9M10.5 3.5v9"/></svg>
+    <svg id="icPlay" viewBox="0 0 16 16" hidden><path d="M5 3.2v9.6L12.5 8z"/></svg>
+  </button>
+  <button class="icon" id="reset" title="Ricomincia dal seme (R)" aria-label="Ricomincia dal seme">
+    <svg viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8"/></svg>
+  </button>
+  <button class="icon" id="damage" title="Danno casuale (D)" aria-label="Danno casuale">
+    <svg viewBox="0 0 16 16"><path d="M9 2 5 9h3l-1 5 4-7H8z"/></svg>
+  </button>
+  <div class="sep"></div>
+  <button id="tCut" class="on" aria-pressed="true" title="Bisturi (C)">
+    <svg viewBox="0 0 16 16"><circle cx="4" cy="11.5" r="2"/><circle cx="4" cy="4.5" r="2"/><path d="M5.6 5.6 13 12M5.6 10.4 13 4"/></svg><span class="tx">Taglia</span>
+  </button>
+  <button id="tSeed" aria-pressed="false" title="Semina (S)">
+    <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14"/></svg><span class="tx">Semina</span>
+  </button>
+  <button id="tInsp" aria-pressed="false" title="Ispeziona una cellula (E)">
+    <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="m10.2 10.2 3.6 3.6"/></svg><span class="tx">Ispeziona</span>
+  </button>
+  <div class="sep"></div>
+  <label class="ctl"><span class="lbl">Pennello</span><input type="range" id="brush" min="2" max="16" value="7"><output id="brushV" class="mono">7</output></label>
+  <label class="ctl"><span class="lbl">Velocità</span><input type="range" id="speed" min="1" max="10" value="3"><output id="speedV" class="mono">3</output></label>
+  <div class="sep"></div>
+  <button class="icon" id="vPrev" title="Vista precedente (←)" aria-label="Vista precedente"><svg viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
+  <button class="view" id="vName" title="Cambia vista (V)">Colore</button>
+  <button class="icon" id="vNext" title="Vista successiva (→)" aria-label="Vista successiva"><svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+  <div class="sep"></div>
+  <button class="icon" id="theme" title="Chiaro / scuro (T)" aria-label="Chiaro o scuro"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11a5.5 5.5 0 0 0 0-11z" fill="currentColor"/></svg></button>
+  <button class="icon" id="info" title="Come funziona (I)" aria-label="Come funziona"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v4M8 4.8v.1"/></svg></button>
+</nav>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <div class="card">
+    <h2 id="shT">Come funziona</h2>
+    <p>Ogni pixel è una cellula. Nessuna conosce la forma finale: la forma emerge da una regola locale, imparata con il deep learning.</p>
+    <div class="steps">
+      <div><b>Percepisce</b><p>Ogni cellula ha 16 numeri (colore, vita e 12 canali nascosti) e misura come cambiano nei suoi 8 vicini.</p></div>
+      <div><b>Decide</b><p>Una piccola rete neurale, uguale per tutte le cellule (8320 pesi), calcola come aggiornarsi. A ogni passo metà delle cellule, a caso, salta il turno.</p></div>
+      <div><b>Vive o muore</b><p>Una cellula senza vicini vivi si spegne. La forma è uno stato stabile della regola: se la danneggi, il sistema ci torna da solo.</p></div>
+    </div>
+    <div class="keys">
+      <span><kbd>spazio</kbd> pausa</span><span><kbd>R</kbd> ricomincia</span><span><kbd>D</kbd> danno casuale</span>
+      <span><kbd>C</kbd>/<kbd>S</kbd> taglia/semina</span><span><kbd>[</kbd> <kbd>]</kbd> pennello</span><span><kbd>←</kbd> <kbd>→</kbd> vista</span><span><kbd>T</kbd> tema</span><span><kbd>1</kbd>–<kbd>2</kbd> forma</span><span><kbd>E</kbd> ispeziona</span><span><kbd>L</kbd> lezioni</span>
+    </div>
+  </div>
+</div>
+
+<aside id="learn" aria-label="Lezioni"></aside>
+
+<script src="models.js"></script>
+<script src="nca.js"></script>
+<script>
+{
+const W = 72, H = 72, C = 16;
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), img = ctx.createImageData(W, H);
+const dish = $('dish'), ring = $('ring');
+const MODELS = window.NCA_MODELS;
+let nca = new NCA(MODELS[0].w, W, H), model = 0;
+let running = true, steps = 0, tool = 'cut', down = false, last = null, msAvg = 0, view = 0, hinted = false;
+let fire = 0.5, weights = MODELS[0].w, sel = {x: 36, y: 36};   // fire rate, pesi in uso, cellula ispezionata
+
+// viste: 0 = colore, 1 = vita (alpha), 2..13 = canali nascosti 1..12
+const VIEWS = ['Colore', 'Vita (alpha)', ...Array.from({length: 12}, (_, i) => `Canale nascosto ${i + 1}`), 'Attività |Δs|'];
+const ACT = 14;                          // vista attività: quanto è cambiata ogni cellula nell'ultimo passo
+let prev = new Float32Array(W * H * C), postStep = null;
+let BG = [251, 251, 249], INK = [27, 29, 28];
+
+function readColors() {
+  // colori già risolti dal CSS (light-dark) come "rgb(r, g, b)"
+  const rgb = v => v.match(/[\d.]+/g).slice(0, 3).map(Number);
+  BG = rgb(getComputedStyle(dish).backgroundColor);
+  INK = rgb(getComputedStyle(document.body).color);
+}
+
+function reset() { nca.clear(); prev.fill(0); nca.plant(W >> 1, H >> 1); steps = 0; draw(); }
+
+// ---- selettore: ogni emoji ha la sua regola (pesi) allenata a parte; si riparte dal seme ----
+function setModel(i) {
+  if (i < 0 || i >= MODELS.length) return;
+  model = i; weights = MODELS[i].w; nca = new NCA(weights, W, H); msAvg = 0;
+  $('title').textContent = MODELS[i].name;
+  [...$('picker').children].forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', j === i); });
+  reset();
+}
+MODELS.forEach((m, i) => {
+  const b = document.createElement('button');
+  b.textContent = m.emoji; b.title = `${m.name} (${i + 1})`; b.setAttribute('aria-label', m.name);
+  b.onclick = () => setModel(i);
+  $('picker').appendChild(b);
+});
+
+function draw() {
+  const s = nca.state(), d = img.data;
+  let alive = 0;
+  for (let i = 0; i < W * H; i++) {
+    const o = i * C, a = Math.min(1, Math.max(0, s[o + 3])), p = i * 4;
+    if (a > 0.1) alive++;
+    let r, g, b;
+    if (view === 0) {            // RGB premoltiplicato composto sullo sfondo della coltura
+      r = BG[0] * (1 - a) + 255 * s[o]; g = BG[1] * (1 - a) + 255 * s[o + 1]; b = BG[2] * (1 - a) + 255 * s[o + 2];
+    } else if (view === 1) {
+      r = BG[0] + (INK[0] - BG[0]) * a; g = BG[1] + (INK[1] - BG[1]) * a; b = BG[2] + (INK[2] - BG[2]) * a;
+    } else if (view === ACT) {  // |Δs| dell'ultimo passo: chi ha "lavorato" (aggiornamento stocastico + bordi)
+      let dsum = 0; for (let c = 0; c < C; c++) dsum += Math.abs(s[o + c] - prev[o + c]);
+      const m = Math.min(1, dsum * 4), col = [229, 72, 77];
+      r = BG[0] + (col[0] - BG[0]) * m; g = BG[1] + (col[1] - BG[1]) * m; b = BG[2] + (col[2] - BG[2]) * m;
+      if (a > 0.1 && m < 0.05) { r = BG[0] + (INK[0] - BG[0]) * .12; g = BG[1] + (INK[1] - BG[1]) * .12; b = BG[2] + (INK[2] - BG[2]) * .12; }
+    } else {                     // divergente: blu negativo, arancio positivo
+      const v = Math.tanh(s[o + view + 2]), m = Math.abs(v), col = v >= 0 ? [230, 140, 50] : [60, 130, 230];
+      r = BG[0] + (col[0] - BG[0]) * m; g = BG[1] + (col[1] - BG[1]) * m; b = BG[2] + (col[2] - BG[2]) * m;
+    }
+    d[p] = r; d[p + 1] = g; d[p + 2] = b; d[p + 3] = 255;   // Uint8Clamped: clamp automatico
+  }
+  ctx.putImageData(img, 0, 0);
+  $('st').textContent = steps;
+  $('al').textContent = alive;
+  $('ms').textContent = msAvg ? msAvg.toFixed(1) : '–';
+  window.onNCAFrame?.();
+}
+
+function loop() {
+  if (running) {
+    const n = +$('speed').value, t0 = performance.now();
+    for (let k = 0; k < n; k++) { if (k === n - 1) prev.set(nca.state()); nca.step(fire); postStep?.(nca.state()); }
+    steps += n;
+    const ms = (performance.now() - t0) / n;
+    msAvg = msAvg ? msAvg * 0.9 + ms * 0.1 : ms;
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+
+// ---- interazione sulla coltura ----
+function cell(e) {
+  const r = dish.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H, px: e.clientX - r.left, py: e.clientY - r.top, w: r.width };
+}
+function moveRing(p) {
+  if (tool === 'inspect') { ring.style.display = 'none'; return; }
+  const size = tool === 'cut' ? +$('brush').value * 2 / W * p.w : 3 / W * p.w;
+  ring.style.display = 'block'; ring.style.left = p.px + 'px'; ring.style.top = p.py + 'px';
+  ring.style.width = ring.style.height = Math.max(10, size) + 'px';
+}
+function hideHint() { if (!hinted) { hinted = true; $('hint').style.opacity = 0; } }
+function act(p) {
+  if (tool === 'cut') {
+    const r = +$('brush').value;
+    if (last) { const dx = p.x - last.x, dy = p.y - last.y, n = Math.ceil(Math.hypot(dx, dy) / (r / 2)) || 1;
+      for (let i = 1; i <= n; i++) nca.erase(last.x + dx * i / n, last.y + dy * i / n, r); }
+    else nca.erase(p.x, p.y, r);
+    last = p;
+  } else if (tool === 'inspect') {
+    setSel(Math.floor(p.x), Math.floor(p.y)); return;
+  } else {
+    const x = Math.floor(p.x), y = Math.floor(p.y);
+    if (x >= 0 && y >= 0 && x < W && y < H) nca.plant(x, y);
+  }
+  hideHint(); draw();
+}
+dish.addEventListener('pointerdown', e => { down = true; last = null; dish.setPointerCapture(e.pointerId); const p = cell(e); moveRing(p); act(p); });
+dish.addEventListener('pointermove', e => { const p = cell(e); moveRing(p); if (down && tool === 'cut') act(p); });
+dish.addEventListener('pointerup', () => { down = false; last = null; });
+dish.addEventListener('pointerleave', () => { ring.style.display = 'none'; });
+
+function randomDamage() {               // buco circolare centrato su una cellula viva a caso
+  const s = nca.state(), live = [];
+  for (let i = 0; i < W * H; i++) if (s[i * C + 3] > 0.1) live.push(i);
+  if (!live.length) return;
+  const i = live[(Math.random() * live.length) | 0];
+  nca.erase(i % W + 0.5, Math.floor(i / W) + 0.5, 6 + Math.random() * 7);
+  hideHint(); draw();
+}
+
+// ---- controlli ----
+function setTool(t) {
+  tool = t;
+  for (const [id, v] of [['tCut', 'cut'], ['tSeed', 'seed'], ['tInsp', 'inspect']]) { $(id).classList.toggle('on', t === v); $(id).setAttribute('aria-pressed', t === v); }
+  dish.classList.toggle('seed', t === 'seed'); dish.classList.toggle('inspect', t === 'inspect');
+  $('sel').style.display = t === 'inspect' ? 'block' : 'none';
+}
+function setSel(x, y) {
+  sel = {x: Math.max(0, Math.min(W - 1, x)), y: Math.max(0, Math.min(H - 1, y))};
+  $('sel').style.left = sel.x / W * 100 + '%'; $('sel').style.top = sel.y / H * 100 + '%';
+  draw();
+}
+function setRunning(v) {
+  running = v; $('icPause').hidden = !v; $('icPlay').hidden = v;
+  $('play').title = v ? 'Pausa (spazio)' : 'Riprendi (spazio)'; $('play').setAttribute('aria-label', v ? 'Pausa' : 'Riprendi');
+}
+function setView(v) {
+  view = (v + VIEWS.length) % VIEWS.length; $('vName').textContent = VIEWS[view];
+  $('legend').hidden = view < 2 || view === ACT; draw();
+}
+function bump(id, d) { const el = $(id); el.value = +el.value + d; el.dispatchEvent(new Event('input')); }
+function toggleTheme() {
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const cur = document.documentElement.dataset.theme || (dark ? 'dark' : 'light'), next = cur === 'dark' ? 'light' : 'dark';
+  // nell'app nativa il tema lo cambia la finestra (così anche la barra del titolo segue)
+  if (window.webkit?.messageHandlers?.theme) window.webkit.messageHandlers.theme.postMessage(next);
+  else document.documentElement.dataset.theme = next;
+  requestAnimationFrame(() => { readColors(); draw(); });
+}
+const sheet = $('sheet');
+const toggleInfo = (open = !sheet.classList.contains('open')) => sheet.classList.toggle('open', open);
+
+$('play').onclick = () => setRunning(!running);
+$('reset').onclick = reset;
+$('damage').onclick = randomDamage;
+$('tCut').onclick = () => setTool('cut');
+$('tSeed').onclick = () => setTool('seed');
+$('tInsp').onclick = () => setTool('inspect');
+$('vPrev').onclick = () => setView(view - 1);
+$('vNext').onclick = () => setView(view + 1);
+$('vName').onclick = () => setView(view + 1);
+$('theme').onclick = toggleTheme;
+$('info').onclick = () => toggleInfo();
+sheet.onclick = e => { if (e.target === sheet) toggleInfo(false); };
+for (const id of ['brush', 'speed']) $(id).addEventListener('input', () => { $(id + 'V').textContent = $(id).value; });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); draw(); });
+
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches?.('input')) return;
+  const k = e.key.toLowerCase();
+  const map = {' ': () => setRunning(!running), r: reset, d: randomDamage, c: () => setTool('cut'), s: () => setTool('seed'), e: () => setTool('inspect'), l: () => window.LEARN?.toggle(),
+    '[': () => bump('brush', -1), ']': () => bump('brush', 1), arrowleft: () => setView(view - 1), arrowright: () => setView(view + 1),
+    v: () => setView(view + 1), t: toggleTheme, i: () => toggleInfo(), escape: () => toggleInfo(false)};
+  if (/^[1-9]$/.test(k)) { e.preventDefault(); return setModel(+k - 1); }
+  if (map[k]) { e.preventDefault(); map[k](); }
+});
+
+// API usata dalle lezioni (learn.js)
+window.APP = {
+  W, H, C, MODELS,
+  get nca() { return nca; }, get steps() { return steps; }, get model() { return model; }, get weights() { return weights; },
+  get sel() { return sel; }, get view() { return view; }, get fire() { return fire; }, get running() { return running; },
+  reset, setModel, setView, setTool, setSel, setRunning, randomDamage, draw,
+  setFire(f) { fire = f; },
+  setPostStep(fn) { postStep = fn; },                     // es. spegnere un canale nascosto dopo ogni passo
+  stepOnce() { prev.set(nca.state()); nca.step(fire); postStep?.(nca.state()); steps++; draw(); },
+  get prev() { return prev; }, ACT,
+  useWeights(w, name) { weights = w; nca = new NCA(w, W, H); msAvg = 0; $('title').textContent = name; reset(); },
+  erase(fn) { const s = nca.state(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (fn(x, y)) s.fill(0, (y * W + x) * C, (y * W + x + 1) * C); hideHint(); draw(); },
+};
+$('learnBtn').onclick = () => window.LEARN?.toggle();
+
+readColors();
+setSel(36, 36);
+setModel(0);
+requestAnimationFrame(loop);
+}
+</script>
+<script src="learn.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+.vscode/
+.idea/
+
+# Build output and training by-products
+app/dist/
+app/icon.iconset/
+*.log
+runs/**/batch_*.png
+runs/**/*.gif
