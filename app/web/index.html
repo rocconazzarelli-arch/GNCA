@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GNCA</title>
 <style>
-/* Minimal: una coltura al centro, una barra di strumenti discreta in basso. Font di sistema (funziona offline). */
+/* Minimal: one culture in the middle, a quiet toolbar at the bottom. System font (works offline). */
 :root{color-scheme:light dark;
   --bg:light-dark(#f4f4f1,#101111);--dish:light-dark(#fbfbf9,#161818);--ink:light-dark(#1b1d1c,#e9eae7);
   --mute:light-dark(#8a8d89,#7b7f7c);--line:light-dark(#e4e4df,#262928);--bar:light-dark(rgba(255,255,253,.78),rgba(28,30,30,.72));
@@ -69,7 +69,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
 .steps b{font-weight:600}.steps p{color:var(--mute)}
 .keys{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);color:var(--mute);font-size:12px;display:flex;flex-wrap:wrap;gap:6px 16px}
 kbd{font:11px ui-monospace,"SF Mono",monospace;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--ink)}
-/* ---- modalità Impara: pannello lezioni a destra ---- */
+/* ---- Learn mode: lesson panel on the right ---- */
 :root{--panel:400px}
 #sel{position:absolute;width:calc(100%/72);height:calc(100%/72);outline:2px solid var(--accent);outline-offset:1px;border-radius:1px;pointer-events:none;display:none}
 .dish.inspect{cursor:crosshair}
@@ -91,13 +91,24 @@ body.learning .view{min-width:8em}
 @media(prefers-reduced-motion:reduce){#learn{transition:none}}
 @media(prefers-reduced-motion:reduce){.sheet,.hint{transition:none}}
 @media(max-width:860px){.ctl .lbl{display:none}input[type=range]{width:60px}}
+/* phones: the tools wrap on two rows, the lessons slide up over the lower half */
+@media(max-width:640px){
+  header{grid-template-columns:1fr auto;padding:12px 16px 0}.stats,.brand #title{display:none}.learnbtn{margin-left:4px}
+  main,body.learning main{padding:8px 16px 150px}
+  .dish,body.learning .dish{width:min(calc(100vw - 32px),calc(100dvh - 220px))}
+  .bar,body.learning .bar{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));transform:none;flex-wrap:wrap;justify-content:center;gap:4px 6px}
+  .bar .tx,.sep:nth-of-type(1),.sep:nth-of-type(4){display:none}.sep,body.learning .sep{width:100%;height:0;margin:0}.bar #tCut,.bar #tSeed,.bar #tInsp{width:40px;padding:0;justify-content:center}.bar button,.bar button.icon{height:40px;min-width:40px}
+  .view{min-width:8em}input[type=range]{width:84px}
+  #learn{top:auto;left:0;width:auto;height:56dvh;border-radius:18px 18px 0 0;box-shadow:0 -1px 0 var(--line),0 -20px 60px -30px rgba(0,0,0,.5);transform:translateY(100%)}
+  body.learning header{padding-right:16px}body.learning .bar{display:none}body.learning main{place-items:start center;padding-bottom:0}body.learning .dish{width:min(calc(100vw - 32px),calc(44dvh - 76px))}
+}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><b>GNCA</b><span id="title">Geco</span><button class="learnbtn" id="learnBtn" title="Lezioni passo passo (L)">Impara</button></div>
-  <nav class="picker" id="picker" aria-label="Scegli la forma da far crescere"></nav>
-  <div class="stats mono"><span>step <b id="st">0</b></span><span>cellule <b id="al">0</b></span><span><b id="ms">–</b> ms</span></div>
+  <div class="brand"><b>GNCA</b><span id="title">Gecko</span><button class="learnbtn" id="learnBtn" title="Step-by-step lessons (L)">Learn</button></div>
+  <nav class="picker" id="picker" aria-label="Choose the shape to grow"></nav>
+  <div class="stats mono"><span>step <b id="st">0</b></span><span>cells <b id="al">0</b></span><span><b id="ms">–</b> ms</span></div>
 </header>
 
 <main>
@@ -106,60 +117,60 @@ body.learning .view{min-width:8em}
     <div class="legend" id="legend" hidden><span>−</span><i></i><span>+</span></div>
     <div id="sel"></div>
     <div id="ring"></div>
-    <div class="hint" id="hint">Trascina sulla forma per tagliarla</div>
+    <div class="hint" id="hint">Drag over the shape to cut it</div>
   </div>
 </main>
 
-<nav class="bar" aria-label="Strumenti">
-  <button class="icon" id="play" title="Pausa (spazio)" aria-label="Pausa">
+<nav class="bar" aria-label="Tools">
+  <button class="icon" id="play" title="Pause (space)" aria-label="Pause">
     <svg id="icPause" viewBox="0 0 16 16"><path d="M5.5 3.5v9M10.5 3.5v9"/></svg>
     <svg id="icPlay" viewBox="0 0 16 16" hidden><path d="M5 3.2v9.6L12.5 8z"/></svg>
   </button>
-  <button class="icon" id="reset" title="Ricomincia dal seme (R)" aria-label="Ricomincia dal seme">
+  <button class="icon" id="reset" title="Restart from the seed (R)" aria-label="Restart from the seed">
     <svg viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8"/></svg>
   </button>
-  <button class="icon" id="damage" title="Danno casuale (D)" aria-label="Danno casuale">
+  <button class="icon" id="damage" title="Random damage (D)" aria-label="Random damage">
     <svg viewBox="0 0 16 16"><path d="M9 2 5 9h3l-1 5 4-7H8z"/></svg>
   </button>
   <div class="sep"></div>
-  <button id="tCut" class="on" aria-pressed="true" title="Bisturi (C)">
-    <svg viewBox="0 0 16 16"><circle cx="4" cy="11.5" r="2"/><circle cx="4" cy="4.5" r="2"/><path d="M5.6 5.6 13 12M5.6 10.4 13 4"/></svg><span class="tx">Taglia</span>
+  <button id="tCut" class="on" aria-pressed="true" title="Scalpel (C)">
+    <svg viewBox="0 0 16 16"><circle cx="4" cy="11.5" r="2"/><circle cx="4" cy="4.5" r="2"/><path d="M5.6 5.6 13 12M5.6 10.4 13 4"/></svg><span class="tx">Cut</span>
   </button>
-  <button id="tSeed" aria-pressed="false" title="Semina (S)">
-    <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14"/></svg><span class="tx">Semina</span>
+  <button id="tSeed" aria-pressed="false" title="Plant a seed (S)">
+    <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14"/></svg><span class="tx">Seed</span>
   </button>
-  <button id="tInsp" aria-pressed="false" title="Ispeziona una cellula (E)">
-    <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="m10.2 10.2 3.6 3.6"/></svg><span class="tx">Ispeziona</span>
+  <button id="tInsp" aria-pressed="false" title="Inspect a cell (E)">
+    <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="m10.2 10.2 3.6 3.6"/></svg><span class="tx">Inspect</span>
   </button>
   <div class="sep"></div>
-  <label class="ctl"><span class="lbl">Pennello</span><input type="range" id="brush" min="2" max="16" value="7"><output id="brushV" class="mono">7</output></label>
-  <label class="ctl"><span class="lbl">Velocità</span><input type="range" id="speed" min="1" max="10" value="3"><output id="speedV" class="mono">3</output></label>
+  <label class="ctl"><span class="lbl">Brush</span><input type="range" id="brush" min="2" max="16" value="7"><output id="brushV" class="mono">7</output></label>
+  <label class="ctl"><span class="lbl">Speed</span><input type="range" id="speed" min="1" max="10" value="3"><output id="speedV" class="mono">3</output></label>
   <div class="sep"></div>
-  <button class="icon" id="vPrev" title="Vista precedente (←)" aria-label="Vista precedente"><svg viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
-  <button class="view" id="vName" title="Cambia vista (V)">Colore</button>
-  <button class="icon" id="vNext" title="Vista successiva (→)" aria-label="Vista successiva"><svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+  <button class="icon" id="vPrev" title="Previous view (←)" aria-label="Previous view"><svg viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
+  <button class="view" id="vName" title="Change view (V)">Colour</button>
+  <button class="icon" id="vNext" title="Next view (→)" aria-label="Next view"><svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
   <div class="sep"></div>
-  <button class="icon" id="theme" title="Chiaro / scuro (T)" aria-label="Chiaro o scuro"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11a5.5 5.5 0 0 0 0-11z" fill="currentColor"/></svg></button>
-  <button class="icon" id="info" title="Come funziona (I)" aria-label="Come funziona"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v4M8 4.8v.1"/></svg></button>
+  <button class="icon" id="theme" title="Light / dark (T)" aria-label="Light or dark"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11a5.5 5.5 0 0 0 0-11z" fill="currentColor"/></svg></button>
+  <button class="icon" id="info" title="How it works (I)" aria-label="How it works"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v4M8 4.8v.1"/></svg></button>
 </nav>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
   <div class="card">
-    <h2 id="shT">Come funziona</h2>
-    <p>Ogni pixel è una cellula. Nessuna conosce la forma finale: la forma emerge da una regola locale, imparata con il deep learning.</p>
+    <h2 id="shT">How it works</h2>
+    <p>Each pixel is a cell. None of them knows the final shape: the shape emerges from a local rule, learned with deep learning.</p>
     <div class="steps">
-      <div><b>Percepisce</b><p>Ogni cellula ha 16 numeri (colore, vita e 12 canali nascosti) e misura come cambiano nei suoi 8 vicini.</p></div>
-      <div><b>Decide</b><p>Una piccola rete neurale, uguale per tutte le cellule (8320 pesi), calcola come aggiornarsi. A ogni passo metà delle cellule, a caso, salta il turno.</p></div>
-      <div><b>Vive o muore</b><p>Una cellula senza vicini vivi si spegne. La forma è uno stato stabile della regola: se la danneggi, il sistema ci torna da solo.</p></div>
+      <div><b>It senses</b><p>Each cell holds 16 numbers (colour, life and 12 hidden channels) and measures how they change across its 8 neighbours.</p></div>
+      <div><b>It decides</b><p>A small neural network, the same for every cell (8,320 weights), works out how to update. At each step half of the cells, picked at random, skip their turn.</p></div>
+      <div><b>It lives or dies</b><p>A cell with no living neighbours switches off. The shape is a stable state of the rule: damage it, and the system goes back to it on its own.</p></div>
     </div>
     <div class="keys">
-      <span><kbd>spazio</kbd> pausa</span><span><kbd>R</kbd> ricomincia</span><span><kbd>D</kbd> danno casuale</span>
-      <span><kbd>C</kbd>/<kbd>S</kbd> taglia/semina</span><span><kbd>[</kbd> <kbd>]</kbd> pennello</span><span><kbd>←</kbd> <kbd>→</kbd> vista</span><span><kbd>T</kbd> tema</span><span><kbd>1</kbd>–<kbd>2</kbd> forma</span><span><kbd>E</kbd> ispeziona</span><span><kbd>L</kbd> lezioni</span>
+      <span><kbd>space</kbd> pause</span><span><kbd>R</kbd> restart</span><span><kbd>D</kbd> random damage</span>
+      <span><kbd>C</kbd>/<kbd>S</kbd> cut/seed</span><span><kbd>[</kbd> <kbd>]</kbd> brush</span><span><kbd>←</kbd> <kbd>→</kbd> view</span><span><kbd>T</kbd> theme</span><span><kbd>1</kbd>–<kbd>2</kbd> shape</span><span><kbd>E</kbd> inspect</span><span><kbd>L</kbd> lessons</span>
     </div>
   </div>
 </div>
 
-<aside id="learn" aria-label="Lezioni"></aside>
+<aside id="learn" aria-label="Lessons"></aside>
 
 <script src="models.js"></script>
 <script src="nca.js"></script>
@@ -172,16 +183,16 @@ const dish = $('dish'), ring = $('ring');
 const MODELS = window.NCA_MODELS;
 let nca = new NCA(MODELS[0].w, W, H), model = 0;
 let running = true, steps = 0, tool = 'cut', down = false, last = null, msAvg = 0, view = 0, hinted = false;
-let fire = 0.5, weights = MODELS[0].w, sel = {x: 36, y: 36};   // fire rate, pesi in uso, cellula ispezionata
+let fire = 0.5, weights = MODELS[0].w, sel = {x: 36, y: 36};   // fire rate, weights in use, inspected cell
 
-// viste: 0 = colore, 1 = vita (alpha), 2..13 = canali nascosti 1..12
-const VIEWS = ['Colore', 'Vita (alpha)', ...Array.from({length: 12}, (_, i) => `Canale nascosto ${i + 1}`), 'Attività |Δs|'];
-const ACT = 14;                          // vista attività: quanto è cambiata ogni cellula nell'ultimo passo
+// views: 0 = colour, 1 = life (alpha), 2..13 = hidden channels 1..12
+const VIEWS = ['Colour', 'Life (alpha)', ...Array.from({length: 12}, (_, i) => `Hidden channel ${i + 1}`), 'Activity |Δs|'];
+const ACT = 14;                          // activity view: how much each cell changed in the last step
 let prev = new Float32Array(W * H * C), postStep = null;
 let BG = [251, 251, 249], INK = [27, 29, 28];
 
 function readColors() {
-  // colori già risolti dal CSS (light-dark) come "rgb(r, g, b)"
+  // colours already resolved by the CSS (light-dark) as "rgb(r, g, b)"
   const rgb = v => v.match(/[\d.]+/g).slice(0, 3).map(Number);
   BG = rgb(getComputedStyle(dish).backgroundColor);
   INK = rgb(getComputedStyle(document.body).color);
@@ -189,7 +200,7 @@ function readColors() {
 
 function reset() { nca.clear(); prev.fill(0); nca.plant(W >> 1, H >> 1); steps = 0; draw(); }
 
-// ---- selettore: ogni emoji ha la sua regola (pesi) allenata a parte; si riparte dal seme ----
+// ---- picker: each emoji has its own rule (weights), trained separately; it restarts from the seed ----
 function setModel(i) {
   if (i < 0 || i >= MODELS.length) return;
   model = i; weights = MODELS[i].w; nca = new NCA(weights, W, H); msAvg = 0;
@@ -211,20 +222,20 @@ function draw() {
     const o = i * C, a = Math.min(1, Math.max(0, s[o + 3])), p = i * 4;
     if (a > 0.1) alive++;
     let r, g, b;
-    if (view === 0) {            // RGB premoltiplicato composto sullo sfondo della coltura
+    if (view === 0) {            // premultiplied RGB composited over the culture background
       r = BG[0] * (1 - a) + 255 * s[o]; g = BG[1] * (1 - a) + 255 * s[o + 1]; b = BG[2] * (1 - a) + 255 * s[o + 2];
     } else if (view === 1) {
       r = BG[0] + (INK[0] - BG[0]) * a; g = BG[1] + (INK[1] - BG[1]) * a; b = BG[2] + (INK[2] - BG[2]) * a;
-    } else if (view === ACT) {  // |Δs| dell'ultimo passo: chi ha "lavorato" (aggiornamento stocastico + bordi)
+    } else if (view === ACT) {  // |Δs| of the last step: which cells "worked" (stochastic update + edges)
       let dsum = 0; for (let c = 0; c < C; c++) dsum += Math.abs(s[o + c] - prev[o + c]);
       const m = Math.min(1, dsum * 4), col = [229, 72, 77];
       r = BG[0] + (col[0] - BG[0]) * m; g = BG[1] + (col[1] - BG[1]) * m; b = BG[2] + (col[2] - BG[2]) * m;
       if (a > 0.1 && m < 0.05) { r = BG[0] + (INK[0] - BG[0]) * .12; g = BG[1] + (INK[1] - BG[1]) * .12; b = BG[2] + (INK[2] - BG[2]) * .12; }
-    } else {                     // divergente: blu negativo, arancio positivo
+    } else {                     // diverging: blue negative, orange positive
       const v = Math.tanh(s[o + view + 2]), m = Math.abs(v), col = v >= 0 ? [230, 140, 50] : [60, 130, 230];
       r = BG[0] + (col[0] - BG[0]) * m; g = BG[1] + (col[1] - BG[1]) * m; b = BG[2] + (col[2] - BG[2]) * m;
     }
-    d[p] = r; d[p + 1] = g; d[p + 2] = b; d[p + 3] = 255;   // Uint8Clamped: clamp automatico
+    d[p] = r; d[p + 1] = g; d[p + 2] = b; d[p + 3] = 255;   // Uint8Clamped: clamps automatically
   }
   ctx.putImageData(img, 0, 0);
   $('st').textContent = steps;
@@ -245,7 +256,7 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-// ---- interazione sulla coltura ----
+// ---- interaction with the culture ----
 function cell(e) {
   const r = dish.getBoundingClientRect();
   return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H, px: e.clientX - r.left, py: e.clientY - r.top, w: r.width };
@@ -277,7 +288,7 @@ dish.addEventListener('pointermove', e => { const p = cell(e); moveRing(p); if (
 dish.addEventListener('pointerup', () => { down = false; last = null; });
 dish.addEventListener('pointerleave', () => { ring.style.display = 'none'; });
 
-function randomDamage() {               // buco circolare centrato su una cellula viva a caso
+function randomDamage() {               // circular hole centred on a random living cell
   const s = nca.state(), live = [];
   for (let i = 0; i < W * H; i++) if (s[i * C + 3] > 0.1) live.push(i);
   if (!live.length) return;
@@ -286,7 +297,7 @@ function randomDamage() {               // buco circolare centrato su una cellul
   hideHint(); draw();
 }
 
-// ---- controlli ----
+// ---- controls ----
 function setTool(t) {
   tool = t;
   for (const [id, v] of [['tCut', 'cut'], ['tSeed', 'seed'], ['tInsp', 'inspect']]) { $(id).classList.toggle('on', t === v); $(id).setAttribute('aria-pressed', t === v); }
@@ -300,7 +311,7 @@ function setSel(x, y) {
 }
 function setRunning(v) {
   running = v; $('icPause').hidden = !v; $('icPlay').hidden = v;
-  $('play').title = v ? 'Pausa (spazio)' : 'Riprendi (spazio)'; $('play').setAttribute('aria-label', v ? 'Pausa' : 'Riprendi');
+  $('play').title = v ? 'Pause (space)' : 'Resume (space)'; $('play').setAttribute('aria-label', v ? 'Pause' : 'Resume');
 }
 function setView(v) {
   view = (v + VIEWS.length) % VIEWS.length; $('vName').textContent = VIEWS[view];
@@ -310,7 +321,7 @@ function bump(id, d) { const el = $(id); el.value = +el.value + d; el.dispatchEv
 function toggleTheme() {
   const dark = matchMedia('(prefers-color-scheme: dark)').matches;
   const cur = document.documentElement.dataset.theme || (dark ? 'dark' : 'light'), next = cur === 'dark' ? 'light' : 'dark';
-  // nell'app nativa il tema lo cambia la finestra (così anche la barra del titolo segue)
+  // in the native app the window changes the theme (so the title bar follows too)
   if (window.webkit?.messageHandlers?.theme) window.webkit.messageHandlers.theme.postMessage(next);
   else document.documentElement.dataset.theme = next;
   requestAnimationFrame(() => { readColors(); draw(); });
@@ -343,14 +354,14 @@ addEventListener('keydown', e => {
   if (map[k]) { e.preventDefault(); map[k](); }
 });
 
-// API usata dalle lezioni (learn.js)
+// API used by the lessons (learn.js)
 window.APP = {
   W, H, C, MODELS,
   get nca() { return nca; }, get steps() { return steps; }, get model() { return model; }, get weights() { return weights; },
   get sel() { return sel; }, get view() { return view; }, get fire() { return fire; }, get running() { return running; },
   reset, setModel, setView, setTool, setSel, setRunning, randomDamage, draw,
   setFire(f) { fire = f; },
-  setPostStep(fn) { postStep = fn; },                     // es. spegnere un canale nascosto dopo ogni passo
+  setPostStep(fn) { postStep = fn; },                     // e.g. switch off a hidden channel after each step
   stepOnce() { prev.set(nca.state()); nca.step(fire); postStep?.(nca.state()); steps++; draw(); },
   get prev() { return prev; }, ACT,
   useWeights(w, name) { weights = w; nca = new NCA(w, W, H); msAvg = 0; $('title').textContent = name; reset(); },

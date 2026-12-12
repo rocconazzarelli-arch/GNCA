@@ -1,4 +1,4 @@
-"""Renderizza le emoji target (40x40 RGBA) dal font Apple Color Emoji, come per il geco."""
+"""Renders the target emojis (40x40 RGBA) from the Apple Color Emoji font, as for the gecko."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 

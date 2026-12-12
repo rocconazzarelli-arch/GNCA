@@ -1,9 +1,9 @@
-"""Esporta per l'app (app/web):
-  models.js        window.NCA_MODELS: pesi di ogni emoji + dati del suo addestramento (loss, iterazioni)
-                   window.NCA_GROWING: il modello "solo crescita" del geco (per il confronto nella lezione)
-  train/<id>.png   timelapse del training: griglia di fotogrammi 72x72 (risultato dopo 96 step dal seme)
+"""Exports for the app (app/web):
+  models.js        window.NCA_MODELS: weights of each emoji + data about its training (loss, iterations)
+                   window.NCA_GROWING: the gecko's "growth only" model (for the comparison in the lesson)
+  train/<id>.png   training timelapse: grid of 72x72 frames (result after 96 steps from the seed)
   train/<id>_target.png  il target
-Include solo le emoji il cui modello esiste già, nell'ordine del selettore."""
+Includes only the emojis whose model already exists, in the order of the picker."""
 import json
 from pathlib import Path
 import numpy as np
@@ -11,9 +11,9 @@ import torch
 from PIL import Image
 from nca import NCA
 
-MODELS = [  # id, emoji, nome, cartella del modello, target
-    ("gecko", "🦎", "Geco", "runs/regenerating", "targets/gecko.png"),
-    ("fish", "🐠", "Pesce", "runs/emoji/fish", "targets/fish.png"),
+MODELS = [  # id, emoji, name, model folder, target
+    ("gecko", "🦎", "Gecko", "runs/regenerating", "targets/gecko.png"),
+    ("fish", "🐠", "Fish", "runs/emoji/fish", "targets/fish.png"),
 ]
 COLS = 16
 web = Path("app/web"); (web / "train").mkdir(parents=True, exist_ok=True)
@@ -27,9 +27,9 @@ def weights(run):
 
 def smooth_loss(l, n=300):
     k = min(50, len(l))
-    s = np.convolve(l, np.ones(k) / k, "valid")              # media mobile
+    s = np.convolve(l, np.ones(k) / k, "valid")              # moving average
     idx = np.linspace(0, len(s) - 1, n).astype(int)
-    return [[int(i + k), float(f"{s[i]:.4g}")] for i in idx]  # [iterazione, loss]
+    return [[int(i + k), float(f"{s[i]:.4g}")] for i in idx]  # [iteration, loss]
 
 
 out = []
@@ -51,4 +51,4 @@ for mid, emoji, name, run, tgt in MODELS:
 js = "window.NCA_MODELS=" + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n"
 js += "window.NCA_GROWING=" + json.dumps(weights("runs/growing"), separators=(",", ":")) + ";\n"
 (web / "models.js").write_text(js)
-print("modelli esportati:", ", ".join(m["id"] for m in out), "+ geco solo-crescita")
+print("models exported:", ", ".join(m["id"] for m in out), "+ growth-only gecko")

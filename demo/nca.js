@@ -1,5 +1,5 @@
-// Neural Cellular Automaton in puro JavaScript: la stessa regola di nca.py, scritta a mano.
-// Stato: Float32Array in ordine [y][x][canale], 16 canali per cellula.
+// Neural Cellular Automaton in plain JavaScript: the same rule as nca.py, written by hand.
+// State: Float32Array in [y][x][channel] order, 16 channels per cell.
 (function (root) {
   const C = 16, HID = 128, P = 48;
 
@@ -13,7 +13,7 @@
     const p = new Float32Array(P), h = new Float32Array(HID);
     this.alive = post;
 
-    // Maschera "alive": la cellula o un vicino 3x3 ha alpha > 0.1
+    // "Alive" mask: the cell or one of its 3x3 neighbours has alpha > 0.1
     function aliveMask(buf, out) {
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         let m = 0;
@@ -24,7 +24,7 @@
         out[y * W + x] = m;
       }
     }
-    // valore del canale c nel vicino (x+dx, y+dy), 0 fuori dalla griglia (zero padding)
+    // value of channel c in the neighbour (x+dx, y+dy), 0 outside the grid (zero padding)
     const v = (x, y, c) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : s[(y * W + x) * C + c];
 
     this.step = function (fire = 0.5, rand = Math.random) {
@@ -32,9 +32,9 @@
       n.fill(0);
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x;
-        if (!pre[i]) continue;                    // cellula morta: resta 0, niente calcolo
+        if (!pre[i]) continue;                    // dead cell: stays 0, nothing to compute
         const o = i * C;
-        // 1) percezione: [identità, Sobel x, Sobel y] per ogni canale -> p[c*3 + k]
+        // 1) perception: [identity, Sobel x, Sobel y] for each channel -> p[c*3 + k]
         for (let c = 0; c < C; c++) {
           const tl = v(x-1,y-1,c), t = v(x,y-1,c), tr = v(x+1,y-1,c);
           const l = v(x-1,y,c), r = v(x+1,y,c);
@@ -43,7 +43,7 @@
           p[c*3+1] = (tr + 2*r + br - tl - 2*l - bl) / 8;
           p[c*3+2] = (bl + 2*b + br - tl - 2*t - tr) / 8;
         }
-        // 2) aggiornamento stocastico: solo una parte delle cellule calcola dx
+        // 2) stochastic update: only some of the cells compute dx
         if (rand() > fire) { for (let c = 0; c < C; c++) n[o+c] = s[o+c]; continue; }
         // 3) MLP: h = ReLU(W1 p + b1); dx = W2 h
         for (let j = 0; j < HID; j++) {
@@ -57,7 +57,7 @@
           n[o + c] = s[o + c] + a;
         }
       }
-      // 4) maschera alive dopo l'aggiornamento: viva solo se era viva prima E dopo
+      // 4) alive mask after the update: alive only if it was alive before AND after
       aliveMask(n, post);
       for (let i = 0; i < W * H; i++) if (!post[i]) n.fill(0, i * C, i * C + C);
       const tmp = s; s = n; n = tmp;

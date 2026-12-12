@@ -1,21 +1,21 @@
 #!/bin/bash
-# Costruisce "GNCA.app" (nativa macOS, nessuna dipendenza esterna). Uso: ./build.sh
+# Builds "GNCA.app" (native macOS, no external dependencies). Usage: ./build.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 APP="dist/GNCA.app"
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-# 1) aggiorna regola (dalla demo) e pesi di tutte le emoji (nca.js verificato contro PyTorch)
+# 1) updates the rule (from the demo) and the weights of every emoji (nca.js checked against PyTorch)
 cp ../demo/nca.js web/nca.js
-(cd .. && python3 export_app_models.py)     # tutti i modelli allenati -> web/models.js
+(cd .. && python3 export_app_models.py)     # all the trained models -> web/models.js
 cp -R web "$APP/Contents/Resources/web"
 
-# 2) icona: il geco su un quadrato arrotondato
+# 2) icon: the gecko on a rounded square
 python3 make_icon.py icon.iconset
 iconutil -c icns icon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
 rm -rf icon.iconset
 
-# 3) eseguibile
+# 3) executable
 swiftc -O -o "$APP/Contents/MacOS/GNCA" main.swift -framework Cocoa -framework WebKit
 
 cat > "$APP/Contents/Info.plist" <<'EOF'
@@ -35,4 +35,4 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 </dict></plist>
 EOF
 codesign --force --sign - "$APP" >/dev/null 2>&1 || true
-echo "pronto: $(pwd)/$APP"
+echo "ready: $(pwd)/$APP"

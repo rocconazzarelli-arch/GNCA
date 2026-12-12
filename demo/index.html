@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Geco rigenerante</title>
+<title>A gecko that regrows</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* VOICE: laboratorio calmo, preciso, un po' meraviglia
-   IDEA: un vetrino da microscopio su cui vive un organismo che si ripara
-   PICTURE: la coltura stessa, grande, con il bisturi (cursore) che taglia
-   COLOUR and TYPE: bianco vetro, inchiostro verde-nero, verde vivo, rosso bisturi; IBM Plex
-   LAYOUT: vetrino a sinistra 60%, pannello strumenti a destra; sotto 860px si impila */
+/* VOICE: a calm, precise lab, with a touch of wonder
+   IDEA: a microscope slide holding an organism that repairs itself
+   PICTURE: the culture itself, large, with the scalpel (cursor) cutting it
+   COLOUR and TYPE: glass white, green-black ink, living green, scalpel red; IBM Plex
+   LAYOUT: slide on the left 60%, tool panel on the right; stacked below 860px */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0c1310);--ink:light-dark(#12201a,#e4ede8);--mute:light-dark(#5b6b63,#93a39b);
 --line:light-dark(#dfe6e2,#24312b);--glass:light-dark(#f4f7f5,#121c18);--green:light-dark(#2b8a3e,#5fd07a);
@@ -55,8 +55,8 @@ select{width:100%}
 </head>
 <body>
 <div class="wrap">
-<h1>Un geco che si ripara da solo</h1>
-<p class="lede">Ogni pixel è una cellula che guarda solo i suoi 8 vicini e applica la stessa piccola rete neurale (8320 pesi). Tagliala col mouse o col dito e guardala ricrescere.</p>
+<h1>A gecko that repairs itself</h1>
+<p class="lede">Each pixel is a cell that looks only at its 8 neighbours and applies the same small neural network (8,320 weights). Cut it with the mouse or a finger and watch it grow back.</p>
 
 <div class="main">
   <div>
@@ -64,11 +64,11 @@ select{width:100%}
       <div class="dish" id="dish">
         <canvas id="cv" width="72" height="72"></canvas>
         <div id="ring"></div>
-        <div id="load">Carico i pesi del modello…</div>
+        <div id="load">Loading the model weights…</div>
       </div>
       <div class="readout">
         <span>step <b id="st">0</b></span>
-        <span>cellule vive <b id="al">0</b></span>
+        <span>living cells <b id="al">0</b></span>
         <span><b id="ms">–</b> ms/step</span>
       </div>
     </div>
@@ -76,44 +76,44 @@ select{width:100%}
 
   <div class="panel">
     <div class="group" style="border-top:0;padding-top:0">
-      <h2>Strumento</h2>
+      <h2>Tool</h2>
       <div class="row">
-        <button id="tCut" class="on" aria-pressed="true">Bisturi</button>
-        <button id="tSeed" aria-pressed="false">Semina</button>
-        <button id="play">Pausa</button>
-        <button id="reset">Ricomincia</button>
+        <button id="tCut" class="on" aria-pressed="true">Scalpel</button>
+        <button id="tSeed" aria-pressed="false">Seed</button>
+        <button id="play">Pause</button>
+        <button id="reset">Restart</button>
       </div>
     </div>
     <div class="group">
-      <h2>Parametri</h2>
-      <label class="slider">Pennello <input type="range" id="brush" min="1" max="16" step="1" value="6"><output id="brushV">6</output></label>
-      <label class="slider">Velocità <input type="range" id="speed" min="1" max="10" step="1" value="3"><output id="speedV">3</output></label>
+      <h2>Parameters</h2>
+      <label class="slider">Brush <input type="range" id="brush" min="1" max="16" step="1" value="6"><output id="brushV">6</output></label>
+      <label class="slider">Speed <input type="range" id="speed" min="1" max="10" step="1" value="3"><output id="speedV">3</output></label>
       <label class="slider">Fire rate <input type="range" id="fire" min="0.05" max="1" step="0.05" value="0.5"><output id="fireV">0.50</output></label>
     </div>
     <div class="group">
-      <h2>Cosa guardare</h2>
-      <select id="view" aria-label="Canale da visualizzare">
-        <option value="rgb">Colore (RGBA)</option>
-        <option value="3">Alpha: vivo o morto</option>
+      <h2>What to look at</h2>
+      <select id="view" aria-label="Channel to show">
+        <option value="rgb">Colour (RGBA)</option>
+        <option value="3">Alpha: alive or dead</option>
       </select>
     </div>
     <div class="group">
-      <h2>Esperimenti da provare</h2>
+      <h2>Experiments to try</h2>
       <ul class="tips">
-        <li><b>Taglia la testa</b> o la coda: ricresce in circa 100 step.</li>
-        <li><b>Tagliala a metà</b> con un pennello grande: ricrescono due gechi?</li>
-        <li><b>Semina</b> un secondo seme lontano dal primo.</li>
-        <li><b>Fire rate a 1.0</b>: il modello è stato allenato a 0.5. Regge?</li>
-        <li><b>Guarda un canale nascosto</b>: è la "chimica" che le cellule si sono inventate.</li>
+        <li><b>Cut off the head</b> or the tail: it grows back in about 100 steps.</li>
+        <li><b>Cut it in half</b> with a large brush: do two geckos grow back?</li>
+        <li><b>Plant</b> a second seed far from the first.</li>
+        <li><b>Fire rate at 1.0</b>: the model was trained at 0.5. Does it hold?</li>
+        <li><b>Look at a hidden channel</b>: it is the "chemistry" the cells made up for themselves.</li>
       </ul>
     </div>
   </div>
 </div>
 
 <div class="how">
-  <div><h3>1. Percepisce</h3><p>Ogni cellula ha 16 numeri: colore, alpha e 12 canali nascosti. Con i filtri di Sobel misura come cambiano attorno a sé: <code>p = [s, Kx∗s, Ky∗s]</code>.</p></div>
-  <div><h3>2. Decide</h3><p>Una piccola rete, identica per tutte le cellule, calcola come cambiare: <code>Δs = W₂·ReLU(W₁p + b₁)</code>. Metà delle cellule, a caso, salta il turno.</p></div>
-  <div><h3>3. Vive o muore</h3><p>Una cellula senza vicini maturi (alpha &gt; 0.1) viene azzerata. Ripetendo la regola, il geco diventa un attrattore stabile: se lo danneggi, ci torna.</p></div>
+  <div><h3>1. It senses</h3><p>Each cell holds 16 numbers: colour, alpha and 12 hidden channels. With Sobel filters it measures how they change around it: <code>p = [s, Kx∗s, Ky∗s]</code>.</p></div>
+  <div><h3>2. It decides</h3><p>A small network, the same for every cell, works out how to change: <code>Δs = W₂·ReLU(W₁p + b₁)</code>. Half of the cells, picked at random, skip their turn.</p></div>
+  <div><h3>3. It lives or dies</h3><p>A cell with no mature neighbours (alpha &gt; 0.1) is set to zero. As the rule repeats, the gecko becomes a stable attractor: damage it, and it comes back.</p></div>
 </div>
 </div>
 
@@ -130,7 +130,7 @@ let nca = null, running = true, steps = 0, tool = 'cut', down = false, last = nu
 const viewSel = $('view');
 for (let c = 4; c < C; c++) {
   const o = document.createElement('option');
-  o.value = String(c); o.textContent = `Canale nascosto ${c - 3}`;
+  o.value = String(c); o.textContent = `Hidden channel ${c - 3}`;
   viewSel.appendChild(o);
 }
 
@@ -148,7 +148,7 @@ function draw() {
     } else if (view === '3') {
       r = g = b = 1 - a;
     } else {
-      const v = Math.tanh(s[o + (+view)]);            // blu = negativo, arancio = positivo
+      const v = Math.tanh(s[o + (+view)]);            // blue = negative, orange = positive
       if (Math.abs(s[o + 3]) < 1e-6 && v === 0) { r = g = b = 1; }
       else if (v >= 0) { r = 1; g = 1 - 0.55 * v; b = 1 - 0.95 * v; }
       else { r = 1 + 0.85 * v; g = 1 + 0.5 * v; b = 1; }
@@ -188,7 +188,7 @@ function moveRing(p) {
 function act(p) {
   if (!nca) return;
   if (tool === 'cut') {
-    const r = +$('brush').value;                       // taglio continuo lungo il trascinamento
+    const r = +$('brush').value;                       // continuous cut along the drag
     if (last) { const dx = p.x - last.x, dy = p.y - last.y, n = Math.ceil(Math.hypot(dx, dy) / (r / 2)) || 1;
       for (let i = 1; i <= n; i++) nca.erase(last.x + dx * i / n, last.y + dy * i / n, r); }
     else nca.erase(p.x, p.y, r);
@@ -212,7 +212,7 @@ function setTool(t) {
 }
 $('tCut').addEventListener('click', () => setTool('cut'));
 $('tSeed').addEventListener('click', () => setTool('seed'));
-$('play').addEventListener('click', () => { running = !running; $('play').textContent = running ? 'Pausa' : 'Riprendi'; });
+$('play').addEventListener('click', () => { running = !running; $('play').textContent = running ? 'Pause' : 'Resume'; });
 $('reset').addEventListener('click', () => nca && reset());
 for (const [id, fmt] of [['brush', v => v], ['speed', v => v], ['fire', v => (+v).toFixed(2)]]) {
   $(id).addEventListener('input', () => { $(id + 'V').textContent = fmt($(id).value); });
@@ -224,7 +224,7 @@ fetch('weights.json').then(r => r.json()).then(w => {
   $('load').remove();
   reset();
   requestAnimationFrame(loop);
-}).catch(() => { $('load').textContent = 'Non riesco a caricare i pesi del modello.'; });
+}).catch(() => { $('load').textContent = 'The model weights could not be loaded.'; });
 }
 </script>
 </body>

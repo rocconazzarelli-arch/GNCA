@@ -6,9 +6,9 @@ A shape that grows from a single cell and heals itself when you cut it. Every pi
 the same tiny neural network and sees only its 3×3 neighbourhood. No cell knows the final image: the
 shape emerges from local rules learned with deep learning.
 
-| Growing from one cell | Cut in half, hole in the middle, head removed |
-|---|---|
-| ![Growth](docs/growth.gif) | ![Regeneration](docs/damage.gif) |
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/damage-dark.webp"><img src="docs/damage-light.webp" alt="Three geckos: one cut in half, one with a hole in the middle, one without its head. Over 200 steps all three grow back" width="100%"></picture>
+
+Both animations are real runs of the trained model. Nobody tells the cells that something is missing.
 
 The project is a PyTorch reimplementation of the idea in
 [Growing Neural Cellular Automata](https://distill.pub/2020/growing-ca/) (Mordvintsev et al., Distill 2020),
@@ -44,19 +44,22 @@ The weights are in `runs/`. The loss is the mean squared error on RGBA at the la
 | Fish | `regenerating` | 3,000 | 0.0011 |
 
 The gecko's regenerating model took about 80 minutes on an Apple M3 (MPS). This is what it produced from the
-seed as training went on:
+seed as training went on, above the error on a logarithmic scale:
 
-![Training timelapse](docs/training.gif)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/training-dark.svg"><img src="docs/training-light.svg" alt="Seven geckos grown at training iterations 25, 100, 250, 500, 1,000, 2,000 and 4,000: from a pale blob to a sharp image, while the error falls" width="100%"></picture>
 
 ## The app
 
-![The GNCA app](docs/app.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/app-dark.webp"><img src="docs/app-light.webp" alt="The app: the gecko in the middle and a small toolbar below" width="100%"></picture>
 
-A native macOS window (Swift + WebKit) around a dependency-free web page. The interface is in Italian. You can:
+A native macOS window (Swift + WebKit) around a web page with no dependencies, which also works on a phone. You can:
 
 - cut the organism, plant new seeds, or damage it at random, and watch it recover;
 - inspect a single cell and switch between colour, alpha, the 12 hidden channels and the activity map;
-- follow 9 short lessons, from "a cell is 16 numbers" to why regeneration needs the sample pool.
+- follow 10 short lessons, from "a cell is 16 numbers" to why regeneration needs the sample pool. Each one computes its
+  numbers live from the cell you select.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/learn-dark.webp"><img src="docs/learn-light.webp" alt="Lesson 2, sensing the neighbours: the nine values around the selected cell and the two gradients computed from them" width="100%"></picture>
 
 The automaton in `app/web/nca.js` is written by hand. One deterministic step matches PyTorch to within 3·10⁻⁶.
 
@@ -92,4 +95,8 @@ Training uses MPS or CUDA when available, otherwise the CPU.
 | `demo/` | An earlier single-page demo, with the PyTorch test case |
 | `runs/` | Trained weights, losses and training snapshots |
 
-Code comments are in Italian. The target images are rendered from Apple Color Emoji, whose artwork belongs to Apple.
+The target images are rendered from Apple Color Emoji, whose artwork belongs to Apple.
+
+## Author
+
+Rocco Nazzarelli, MSc student in Computer Science and Engineering (Artificial Intelligence) at Politecnico di Milano.

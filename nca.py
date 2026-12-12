@@ -1,20 +1,20 @@
 """
-Neural Cellular Automata — modello (ispirato a "Growing Neural Cellular Automata", Distill 2020).
+Neural Cellular Automata — model (inspired by "Growing Neural Cellular Automata", Distill 2020).
 
-IDEA CHIAVE
+KEY IDEA
 -----------
-Ogni pixel è una "cellula" con uno stato di CHANNELS numeri:
-    canali 0..2  -> RGB (premoltiplicato per alpha)
-    canale 3     -> alpha: >0.1 significa "cellula viva/matura"
-    canali 4..15 -> canali nascosti: la "chimica" interna che le cellule usano per comunicare
+Each pixel is a "cell" whose state is CHANNELS numbers:
+    channels 0..2  -> RGB (premultiplied by alpha)
+    channel 3      -> alpha: >0.1 means "living/mature cell"
+    channels 4..15 -> hidden channels: the internal "chemistry" the cells use to communicate
 
-Ad ogni step OGNI cellula applica la STESSA piccola regola (rete neurale condivisa),
-guardando solo il proprio vicinato 3x3. Nessuna cellula vede l'immagine globale:
-la forma del geco deve *emergere* da interazioni puramente locali.
+At each step EVERY cell applies the SAME small rule (a shared neural network),
+looking only at its own 3x3 neighbourhood. No cell sees the whole image:
+the shape of the gecko has to *emerge* from purely local interactions.
 
-Una CNN è esattamente questo: un filtro convolutivo applica gli stessi pesi in ogni
-posizione. Qui la usiamo non per classificare, ma come "legge fisica" locale
-che viene iterata nel tempo.
+A CNN is exactly this: a convolutional filter applies the same weights at every
+position. Here it is not used to classify, but as a local "law of physics"
+that is iterated over time.
 """
 import torch
 import torch.nn as nn
@@ -37,24 +37,24 @@ class NCA(nn.Module):
         self.channels = channels
         self.fire_rate = fire_rate
 
-        # --- 1) PERCEZIONE (fissa, non allenata) ---------------------------------
-        # Ogni cellula "sente" il proprio stato (identità) e il gradiente spaziale
-        # dello stato dei vicini (Sobel x e y): è come una cellula biologica che
-        # percepisce i gradienti di concentrazione chimica attorno a sé.
+        # --- 1) PERCEPTION (fixed, not trained) -----------------------------------
+        # Each cell "senses" its own state (identity) and the spatial gradient of
+        # its neighbours' state (Sobel x and y): like a biological cell that
+        # senses the chemical concentration gradients around it.
         identity = torch.tensor([[0, 0, 0], [0, 1, 0], [0, 0, 0]], dtype=torch.float32)
         sobel_x = torch.tensor([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=torch.float32) / 8.0
         sobel_y = sobel_x.T
         kernels = torch.stack([identity, sobel_x, sobel_y])          # (3, 3, 3)
-        # Convoluzione depthwise: ogni canale viene filtrato separatamente con i 3 kernel
+        # Depthwise convolution: each channel is filtered separately with the 3 kernels
         kernels = kernels.repeat(channels, 1, 1).unsqueeze(1)          # (3*C, 1, 3, 3)
         self.register_buffer("perception_kernels", kernels)
 
-        # --- 2) REGOLA DI AGGIORNAMENTO (allenata) ------------------------------
-        # Due conv 1x1 = un piccolo MLP applicato indipendentemente a ogni pixel.
+        # --- 2) UPDATE RULE (trained) -------------------------------------------
+        # Two 1x1 convs = a small MLP applied independently to each pixel.
         self.fc1 = nn.Conv2d(channels * 3, hidden, kernel_size=1)
         self.fc2 = nn.Conv2d(hidden, channels, kernel_size=1, bias=False)
-        # Inizializzazione a zero dell'ultimo layer: all'inizio la regola è "non fare
-        # nulla", quindi il sistema parte stabile e impara gradualmente a crescere.
+        # The last layer starts at zero: at first the rule is "do nothing",
+        # so the system starts out stable and gradually learns to grow.
         nn.init.zeros_(self.fc2.weight)
 
     def perceive(self, x):
@@ -63,9 +63,9 @@ class NCA(nn.Module):
 
     @staticmethod
     def alive_mask(x):
-        # Una cellula è "viva" se lei o un suo vicino ha alpha > 0.1.
-        # Le cellule morte vengono azzerate: così lo sfondo resta vuoto e la
-        # crescita avviene solo ai bordi del tessuto esistente.
+        # A cell is "alive" if it or one of its neighbours has alpha > 0.1.
+        # Dead cells are set to zero: this keeps the background empty, and
+        # growth happens only at the edges of the existing tissue.
         return F.max_pool2d(x[:, 3:4], kernel_size=3, stride=1, padding=1) > 0.1
 
     def forward(self, x, fire_rate=None):
@@ -73,12 +73,12 @@ class NCA(nn.Module):
         pre_life = self.alive_mask(x)
 
         y = self.perceive(x)
-        dx = self.fc2(F.relu(self.fc1(y)))       # aggiornamento residuo: x_{t+1} = x_t + dx
+        dx = self.fc2(F.relu(self.fc1(y)))       # residual update: x_{t+1} = x_t + dx
 
-        # --- 3) AGGIORNAMENTO STOCASTICO --------------------------------------
-        # Ogni cellula si aggiorna solo con probabilità fire_rate. Non c'è un clock
-        # globale: le cellule devono funzionare in modo asincrono, come nei tessuti reali.
-        # Rende anche il sistema molto più robusto.
+        # --- 3) STOCHASTIC UPDATE ---------------------------------------------
+        # Each cell updates only with probability fire_rate. There is no global
+        # clock: cells have to work asynchronously, as in real tissue.
+        # It also makes the system much more robust.
         mask = (torch.rand(x.shape[0], 1, x.shape[2], x.shape[3], device=x.device) <= fire_rate)
         x = x + dx * mask.float()
 
@@ -93,8 +93,8 @@ class NCA(nn.Module):
 
 
 def make_seed(size, channels=CHANNELS, n=1, device="cpu"):
-    """Stato iniziale: griglia vuota con UN solo pixel 'vivo' al centro.
-    Tutti i canali tranne RGB vengono messi a 1 nel seme (come nel paper)."""
+    """Starting state: an empty grid with ONE 'living' pixel in the centre.
+    In the seed all the channels except RGB are set to 1 (as in the paper)."""
     x = torch.zeros(n, channels, size, size, device=device)
     x[:, 3:, size // 2, size // 2] = 1.0
     return x
@@ -105,7 +105,7 @@ def to_rgba(x):
 
 
 def to_rgb(x):
-    """Composita su sfondo bianco (RGB è premoltiplicato per alpha)."""
+    """Composites over a white background (RGB is premultiplied by alpha)."""
     rgba = to_rgba(x)
     rgb, a = rgba[:, :3], rgba[:, 3:4]
     return (1.0 - a + rgb).clamp(0, 1)

@@ -1,14 +1,14 @@
 """
-Training di un Neural Cellular Automaton.
+Training a Neural Cellular Automaton.
 
-Tre esperimenti (come nel paper Distill):
-  growing      -> si parte SEMPRE dal seme; si allena a far crescere il geco in 64-96 step.
-  persistent   -> "sample pool": si riparte anche da stati già cresciuti, così il modello
-                  impara a MANTENERE la forma (diventa un attrattore stabile).
-  regenerating -> come persistent, ma alcuni campioni vengono danneggiati (buchi circolari):
-                  il modello impara a RIGENERARE le parti mancanti.
+Three experiments (as in the Distill paper):
+  growing      -> ALWAYS starts from the seed; trains the gecko to grow in 64-96 steps.
+  persistent   -> "sample pool": also starts from already grown states, so the model
+                  learns to KEEP the shape (it becomes a stable attractor).
+  regenerating -> like persistent, but some samples are damaged (circular holes):
+                  the model learns to REGROW the missing parts.
 
-Uso:
+Usage:
   python train.py --mode growing --iters 2000
 """
 import argparse
@@ -30,9 +30,9 @@ p.add_argument("--batch", type=int, default=8)
 p.add_argument("--pool", type=int, default=1024)
 p.add_argument("--pad", type=int, default=16)
 p.add_argument("--lr", type=float, default=2e-3)
-p.add_argument("--damage", type=int, default=3, help="n. campioni danneggiati per batch (regenerating)")
+p.add_argument("--damage", type=int, default=3, help="no. of damaged samples per batch (regenerating)")
 p.add_argument("--out", default=None)
-p.add_argument("--snap_every", type=int, default=25, help="ogni quante iterazioni salvare un fotogramma")
+p.add_argument("--snap_every", type=int, default=25, help="save a frame every this many iterations")
 p.add_argument("--seed", type=int, default=0)
 args = p.parse_args()
 
@@ -44,13 +44,13 @@ out.mkdir(parents=True, exist_ok=True)
 
 # ---------------- Target -----------------------------------------------------
 img = np.asarray(Image.open(args.target).convert("RGBA"), dtype=np.float32) / 255.0
-img[..., :3] *= img[..., 3:4]                       # RGB premoltiplicato
+img[..., :3] *= img[..., 3:4]                       # premultiplied RGB
 target = torch.tensor(img).permute(2, 0, 1)[None]   # (1, 4, 40, 40)
-target = F.pad(target, [args.pad] * 4).to(dev)      # spazio vuoto attorno per crescere
+target = F.pad(target, [args.pad] * 4).to(dev)      # empty space around it to grow into
 SIZE = target.shape[-1]
-print(f"device={dev}  griglia={SIZE}x{SIZE}  mode={args.mode}")
+print(f"device={dev}  grid={SIZE}x{SIZE}  mode={args.mode}")
 
-# ---------------- Modello e ottimizzatore -----------------------------------
+# ---------------- Model and optimiser ---------------------------------------
 model = NCA().to(dev)
 opt = torch.optim.Adam(model.parameters(), lr=args.lr)
 sched = torch.optim.lr_scheduler.MultiStepLR(opt, milestones=[2000], gamma=0.1)
@@ -65,7 +65,7 @@ def per_sample_loss(x):
 
 
 def circle_damage(n):
-    """Maschere con un buco circolare in posizione e raggio casuali (1 = tieni, 0 = cancella)."""
+    """Masks with a circular hole at a random position and radius (1 = keep, 0 = erase)."""
     yy, xx = torch.meshgrid(torch.linspace(-1, 1, SIZE, device=dev),
                             torch.linspace(-1, 1, SIZE, device=dev), indexing="ij")
     c = torch.rand(n, 2, 1, 1, device=dev) - 0.5
@@ -84,35 +84,35 @@ def save_batch_preview(x, path):
 losses, snaps, snap_iters = [], [], []
 t0 = time.time()
 for it in range(1, args.iters + 1):
-    # --- 1) Prepara il batch di stati iniziali ---------------------------------
+    # --- 1) Prepare the batch of starting states -------------------------------
     if use_pool:
         idx = np.random.choice(args.pool, args.batch, replace=False)
         x0 = pool[idx].clone()
         with torch.no_grad():
-            # Ordina per loss: il campione peggiore viene sostituito dal seme, così il
-            # modello non "dimentica" come crescere da zero.
+            # Sort by loss: the worst sample is replaced by the seed, so the
+            # model does not "forget" how to grow from scratch.
             order = per_sample_loss(x0).argsort(descending=True)
             x0 = x0[order]
             idx = idx[order.cpu().numpy()]
             x0[:1] = seed
             if args.mode == "regenerating":
-                # I campioni migliori (già cresciuti bene) vengono danneggiati.
+                # The best samples (already well grown) are damaged.
                 x0[-args.damage:] *= circle_damage(args.damage)
     else:
         x0 = seed.repeat(args.batch, 1, 1, 1)
 
-    # --- 2) Rollout ricorrente: BPTT su 64..96 step ----------------------------
-    # Il grafo computazionale include TUTTI gli step: la loss alla fine retro-propaga
-    # attraverso l'intera "storia" della crescita (Backpropagation Through Time),
-    # esattamente come in una RNN con i pesi condivisi nel tempo.
+    # --- 2) Recurrent rollout: BPTT over 64..96 steps --------------------------
+    # The computational graph includes ALL the steps: the final loss is propagated
+    # back through the whole "history" of the growth (Backpropagation Through Time),
+    # exactly as in an RNN whose weights are shared over time.
     steps = np.random.randint(64, 97)
     x = model.rollout(x0, steps)
     loss = per_sample_loss(x).mean()
 
     opt.zero_grad()
     loss.backward()
-    # Normalizzazione del gradiente per parametro: con decine di step ricorrenti
-    # i gradienti possono esplodere; normalizzarli stabilizza molto il training.
+    # Per-parameter gradient normalisation: over dozens of recurrent steps
+    # gradients can explode; normalising them makes training much more stable.
     with torch.no_grad():
         for prm in model.parameters():
             if prm.grad is not None:
@@ -123,8 +123,8 @@ for it in range(1, args.iters + 1):
     if use_pool:
         pool[idx] = x.detach()
 
-    # Fotogramma per il "timelapse" del training: cosa sa fare il modello ORA
-    # partendo dal seme (96 step, senza gradiente).
+    # Frame for the training "timelapse": what the model can do NOW
+    # starting from the seed (96 steps, no gradient).
     if it % args.snap_every == 0 or it == 1:
         with torch.no_grad():
             s = model.rollout(seed.clone(), 96)
@@ -142,4 +142,4 @@ for it in range(1, args.iters + 1):
         np.save(out / "losses.npy", np.array(losses))
         np.savez_compressed(out / "snapshots.npz", frames=np.stack(snaps), iters=np.array(snap_iters))
 
-print("fatto:", out / "model.pt")
+print("done:", out / "model.pt")
