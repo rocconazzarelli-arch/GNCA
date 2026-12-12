@@ -56,8 +56,8 @@ A native macOS window (Swift + WebKit) around a web page with no dependencies, w
 
 - cut the organism, plant new seeds, or damage it at random, and watch it recover;
 - inspect a single cell and switch between colour, alpha, the 12 hidden channels and the activity map;
-- follow 10 short lessons, from "a cell is 16 numbers" to why regeneration needs the sample pool. Each one computes its
-  numbers live from the cell you select.
+- follow 10 short lessons, from "a cell is 16 numbers" to why regeneration needs the sample pool. Many of the
+  numbers are computed live from the cell you select.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/learn-dark.webp"><img src="docs/learn-light.webp" alt="Lesson 2, sensing the neighbours: the nine values around the selected cell and the two gradients computed from them" width="100%"></picture>
 
