@@ -1,3 +1,5 @@
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/cover-dark.webp"><img src="docs/cover-light.webp" alt="A gecko growing from a single cell, then regrowing after being cut in half" width="100%"></picture>
+
 # GNCA: Growing Neural Cellular Automata
 
 A shape that grows from a single cell and heals itself when you cut it. Every pixel is a cell that runs
