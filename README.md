@@ -1,4 +1,4 @@
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/cover-dark.webp"><img src="docs/cover-light.webp" alt="A gecko growing from a single cell, then regrowing after being cut in half" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/cover-dark.webp"><img src="docs/cover-light.webp" alt="A gecko cut in half that regrows, then grows again from a single cell" width="100%"></picture>
 
 # GNCA: Growing Neural Cellular Automata
 
