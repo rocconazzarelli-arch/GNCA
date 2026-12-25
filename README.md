@@ -16,13 +16,13 @@ plus an interactive macOS app that runs the trained models in plain JavaScript a
 
 ## How it works
 
-Each cell holds 16 numbers: RGB, alpha (is the cell alive?) and 12 hidden channels that cells use to communicate.
-One step of the automaton is:
+Each cell holds 16 numbers: its colour, whether it is alive, and 12 hidden channels that cells use to communicate.
+This is one cell of the trained gecko during a real run:
 
-1. **Perceive.** Fixed identity and Sobel filters measure the cell's state and how it changes around it (48 values).
-2. **Decide.** A small MLP shared by all cells (48 → 128 → 16, **8,320 parameters**) computes the update.
-3. **Update at random.** Each cell updates with probability 0.5, so there is no global clock.
-4. **Live or die.** Cells with no living neighbour are reset to zero.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/step-dark.svg"><img src="docs/step-light.svg" alt="One cell of a growing gecko looks at its eight neighbours, turns what it senses into 48 numbers and, through a small network, into a change of its own 16; after 240 steps the cells have drawn a gecko" width="100%"></picture>
+
+The network is a small MLP shared by all cells (48 → 128 → 16, **8,320 parameters**). Each cell updates with
+probability 0.5, so there is no global clock, and a cell with no living neighbour is reset to zero.
 
 Training unrolls 64–96 steps and backpropagates through all of them (BPTT), with per-parameter gradient
 normalisation to keep the recurrent gradients stable.
