@@ -1,4 +1,4 @@
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/cover-dark.webp"><img src="docs/cover-light.webp" alt="A gecko cut in half that regrows, then grows again from a single cell" width="100%"></picture>
+<img src="docs/cover.webp" alt="A gecko cut in half that regrows, then grows again from a single cell" width="100%">
 
 # GNCA: Growing Neural Cellular Automata
 
@@ -6,7 +6,7 @@ A shape that grows from a single cell and heals itself when you cut it. Every pi
 the same tiny neural network and sees only its 3×3 neighbourhood. No cell knows the final image: the
 shape emerges from local rules learned with deep learning.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/damage-dark.webp"><img src="docs/damage-light.webp" alt="Three geckos: one cut in half, one with a hole in the middle, one without its head. Over 200 steps all three grow back" width="100%"></picture>
+<img src="docs/damage.webp" alt="Three geckos: one cut in half, one with a hole in the middle, one without its head. Over 200 steps all three grow back" width="100%">
 
 Both animations are real runs of the trained model. Nobody tells the cells that something is missing.
 
@@ -19,7 +19,7 @@ plus an interactive macOS app that runs the trained models in plain JavaScript a
 Each cell holds 16 numbers: its colour, whether it is alive, and 12 hidden channels that cells use to communicate.
 This is one cell of the trained gecko during a real run:
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/step-dark.svg"><img src="docs/step-light.svg" alt="One cell of a growing gecko looks at its eight neighbours, turns what it senses into 48 numbers and, through a small network, into a change of its own 16; after 240 steps the cells have drawn a gecko" width="100%"></picture>
+<img src="docs/film.svg" alt="One cell of a growing gecko looks at its eight neighbours; three small filters turn them into 48 numbers, a network turns those into a change, and the change is added to the cell. Repeated by every cell for 240 steps, the rule draws a gecko" width="100%">
 
 The network is a small MLP shared by all cells (48 → 128 → 16, **8,320 parameters**). Each cell updates with
 probability 0.5, so there is no global clock, and a cell with no living neighbour is reset to zero.
@@ -46,7 +46,7 @@ The weights are in `runs/`. The loss is the mean squared error on RGBA at the la
 The gecko's regenerating model took about 80 minutes on an Apple M3 (MPS). This is what it produced from the
 seed as training went on, above the error on a logarithmic scale:
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/training-dark.svg"><img src="docs/training-light.svg" alt="Seven geckos grown at training iterations 25, 100, 250, 500, 1,000, 2,000 and 4,000: from a pale blob to a sharp image, while the error falls" width="100%"></picture>
+<img src="docs/training.svg" alt="Seven geckos grown at training iterations 25, 100, 250, 500, 1,000, 2,000 and 4,000: from a pale blob to a sharp image, while the error falls" width="100%">
 
 ## The app
 
